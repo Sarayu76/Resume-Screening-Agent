@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Job Profiles - Resume Screening System{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-12 col-md-6">
+        <h1 class="h2 text-gradient mb-1">Job Openings</h1>
+        <p class="text-secondary mb-0">Create job profiles and launch resume screening filters.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    
+    <!-- Active Job Listings -->
+    <div class="col-lg-7 col-xl-8">
+        <div class="glass-card p-4">
+            <h3 class="h5 mb-4 text-white">Active Positions</h3>
+            
+            {% if jobs %}
+            <div class="d-flex flex-column gap-3">
+                {% for job in jobs %}
+                <div class="glass-card p-4 bg-dark bg-opacity-25 hover-translate-y">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                        <div>
+                            <h4 class="h5 mb-1 text-white fw-bold">{{ job.title }}</h4>
+                            <span class="badge bg-white bg-opacity-10 text-secondary">{{ job.department }}</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('screen_resumes_upload', job_id=job._id) }}" class="btn btn-sm btn-glass btn-glass-primary">
+                                <i class="bi bi-upload"></i> Screen Resumes
+                            </a>
+                            <a href="{{ url_for('job_results', job_id=job._id) }}" class="btn btn-sm btn-glass">
+                                <i class="bi bi-bar-chart-fill"></i> Results
+                            </a>
+                            
+                            <!-- Delete form -->
+                            <form action="{{ url_for('delete_job_route', job_id=job._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this job profile? This will also permanently delete all associated screened candidates and files.');" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-glass btn-glass-danger" title="Delete Job Profile">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <p class="text-secondary small mb-3 text-truncate-3">{{ job.description | clean_markdown }}</p>
+                    
+                    <div class="border-top border-white border-opacity-5 pt-3">
+                        <div class="mb-2 d-flex flex-wrap gap-1 align-items-center" style="word-break: break-word; overflow-wrap: break-word;">
+                            <span class="text-muted small fw-semibold me-2">Required Skills:</span>
+                            {% for skill in job.required_skills.split(',') %}
+                                {% if skill.strip() %}
+                                    <span class="badge bg-indigo bg-opacity-10 text-indigo border border-indigo border-opacity-25 text-primary small py-1.5 px-2.5 rounded-pill" style="white-space: normal; text-align: left;">{{ skill.strip() }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="row g-2 mt-1">
+                            {% if job.experience %}
+                            <div class="col-sm-6">
+                                <div class="text-muted small" style="font-size: 0.75rem;"><i class="bi bi-clock-history text-secondary me-1"></i> Experience Keywords:</div>
+                                <div class="text-light small mt-0.5">{{ job.experience }}</div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if job.education %}
+                            <div class="col-sm-6">
+                                <div class="text-muted small" style="font-size: 0.75rem;"><i class="bi bi-mortarboard-fill text-secondary me-1"></i> Education Keywords:</div>
+                                <div class="text-light small mt-0.5">{{ job.education }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-secondary">
+                <i class="bi bi-briefcase fs-1 d-block mb-3 opacity-50"></i>
+                No active jobs. Use the form to create your first job posting.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Create Job Form -->
+    <div class="col-lg-5 col-xl-4">
+        <div class="glass-card p-4 position-sticky" style="top: 2rem;">
+            <h3 class="h5 mb-4 text-white">Create New Job Profile</h3>
+            
+            <form action="{{ url_for('create_job_route') }}" method="POST">
+                
+                <!-- Job Title -->
+                <div class="mb-3">
+                    <label for="title" class="form-label text-secondary small fw-semibold">Job Title *</label>
+                    <input type="text" class="form-control glass-input" id="title" name="title" required placeholder="e.g. Senior Software Engineer">
+                </div>
+                
+                <!-- Department -->
+                <div class="mb-3">
+                    <label for="department" class="form-label text-secondary small fw-semibold">Department *</label>
+                    <select class="form-select glass-select" id="department" name="department" required>
+                        <option value="" disabled selected>Select Department</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="Product Management">Product Management</option>
+                        <option value="Data Science">Data Science</option>
+                        <option value="Product Design">Product Design</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Human Resources">Human Resources</option>
+                    </select>
+                </div>
+                
+                <!-- Description -->
+                <div class="mb-3">
+                    <label for="description" class="form-label text-secondary small fw-semibold">Description *</label>
+                    <textarea class="form-control glass-input" id="description" name="description" rows="3" required placeholder="Describe the role responsibilities..."></textarea>
+                </div>
+                
+                <!-- Required Skills -->
+                <div class="mb-3">
+                    <label for="skills" class="form-label text-secondary small fw-semibold">Required Skills (Comma-separated) *</label>
+                    <input type="text" class="form-control glass-input" id="skills" name="skills" required placeholder="Python, Django, SQL, Git">
+                </div>
+                
+                <!-- Experience Keywords -->
+                <div class="mb-3">
+                    <label for="experience" class="form-label text-secondary small fw-semibold">Experience Keywords (Comma-separated)</label>
+                    <input type="text" class="form-control glass-input" id="experience" name="experience" placeholder="Developer, Senior, 3 years, AWS">
+                </div>
+                
+                <!-- Education Keywords -->
+                <div class="mb-3">
+                    <label for="education" class="form-label text-secondary small fw-semibold">Education Keywords (Comma-separated)</label>
+                    <input type="text" class="form-control glass-input" id="education" name="education" placeholder="Bachelor, Computer Science, Master, Graduate">
+                </div>
+                
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-glass btn-glass-primary py-2.5">
+                        <i class="bi bi-check-circle"></i> Save Job Profile
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Highlight jobs navigation link
+    const activeNav = document.getElementById('nav-jobs');
+    if (activeNav) activeNav.classList.add('active');
+});
+</script>
+{% endblock %}

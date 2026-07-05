@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Recruiter Dashboard - Resume Screening System{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-12 col-md-6">
+        <h1 class="h2 text-gradient mb-1">Recruiter Dashboard</h1>
+        <p class="text-secondary mb-0">Overview of candidate screening pipeline and analytics.</p>
+    </div>
+    <div class="col-12 col-md-6 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('manage_jobs') }}" class="btn btn-glass btn-glass-primary">
+            <i class="bi bi-plus-circle"></i> Create Job Posting
+        </a>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 mb-4">
+    
+    <!-- Total Jobs -->
+    <div class="col">
+        <div class="glass-card p-4 h-100 d-flex align-items-center">
+            <div class="stat-icon text-primary me-3">
+                <i class="bi bi-briefcase-fill"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Total Job Openings</div>
+                <div class="fs-3 fw-bold mt-1 text-white">{{ total_jobs }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Total Screened -->
+    <div class="col">
+        <div class="glass-card p-4 h-100 d-flex align-items-center">
+            <div class="stat-icon text-success me-3">
+                <i class="bi bi-file-earmark-person-fill"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Resumes Screened</div>
+                <div class="fs-3 fw-bold mt-1 text-white">{{ total_screened }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Shortlisted -->
+    <div class="col">
+        <div class="glass-card p-4 h-100 d-flex align-items-center">
+            <div class="stat-icon text-info me-3">
+                <i class="bi bi-person-check-fill"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Shortlisted Candidates</div>
+                <div class="fs-3 fw-bold mt-1 text-white">
+                    {{ shortlisted }}
+                    {% if total_screened > 0 %}
+                    <span class="fs-6 text-secondary fw-normal">({{ ((shortlisted / total_screened) * 100) | round | int }}%)</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Avg Score -->
+    <div class="col">
+        <div class="glass-card p-4 h-100 d-flex align-items-center">
+            <div class="stat-icon text-warning me-3">
+                <i class="bi bi-speedometer2"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Avg Match Score</div>
+                <div class="fs-3 fw-bold mt-1 text-white">{{ avg_score }}%</div>
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Chart Container -->
+    <div class="col-lg-7 col-xl-8">
+        <div class="glass-card p-4 h-100">
+            <h3 class="h5 mb-4 text-white">Screening Pipeline by Job Opening</h3>
+            <div style="position: relative; height: 320px; width: 100%;">
+                <canvas id="pipelineChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Summary Metrics -->
+    <div class="col-lg-5 col-xl-4">
+        <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h3 class="h5 mb-4 text-white">Pipeline Summary</h3>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-secondary"><i class="bi bi-circle-fill text-info me-2 small"></i> Shortlisted</span>
+                    <span class="badge status-shortlisted">{{ shortlisted }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-secondary"><i class="bi bi-circle-fill text-warning me-2 small"></i> Pending Review</span>
+                    <span class="badge status-pending">{{ pending }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-secondary"><i class="bi bi-circle-fill text-danger me-2 small"></i> Rejected</span>
+                    <span class="badge status-rejected">{{ rejected }}</span>
+                </div>
+            </div>
+            
+            <div class="mt-4 p-3 rounded bg-dark bg-opacity-25 border border-white border-opacity-5">
+                <div class="text-secondary small mb-1">Algorithmic Match Weights:</div>
+                <div class="row text-center mt-2 g-1">
+                    <div class="col-4">
+                        <div class="small fw-semibold text-white">60%</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Skills</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small fw-semibold text-white">25%</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Exp</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small fw-semibold text-white">15%</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Edu</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Candidate Evaluated Table -->
+<div class="glass-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="h5 mb-0 text-white">Recent Screening Evaluations</h3>
+        <span class="badge bg-white bg-opacity-10 text-secondary">Latest 5 Entries</span>
+    </div>
+    
+    <div class="table-responsive">
+        {% if recent_candidates %}
+        <table class="table glass-table align-middle">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Target Position</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Evaluation Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cand in recent_candidates %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold text-white">{{ cand.name }}</div>
+                        <div class="text-secondary small">{{ cand.email }}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-white bg-opacity-5 border border-white border-opacity-10 text-light">{{ cand.job_title }}</span>
+                    </td>
+                    <td>
+                        {% if cand.score >= 70 %}
+                            {% set score_color = 'score-high' %}
+                        {% elif cand.score >= 40 %}
+                            {% set score_color = 'score-mid' %}
+                        {% else %}
+                            {% set score_color = 'score-low' %}
+                        {% endif %}
+                        <div class="score-circle {{ score_color }}" style="width: 42px; height: 42px; font-size: 0.85rem; border-width: 1.5px;">
+                            {{ cand.score | int }}
+                        </div>
+                    </td>
+                    <td>
+                        {% if cand.status == 'Shortlisted' %}
+                            <span class="status-badge status-shortlisted"><i class="bi bi-check-circle"></i> Shortlisted</span>
+                        {% elif cand.status == 'Rejected' %}
+                            <span class="status-badge status-rejected"><i class="bi bi-x-circle"></i> Rejected</span>
+                        {% else %}
+                            <span class="status-badge status-pending"><i class="bi bi-clock"></i> Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="text-secondary small">{{ cand.created_at.strftime('%b %d, %Y') if cand.created_at else 'N/A' }}</span>
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('candidate_detail', candidate_id=cand._id) }}" class="btn btn-glass btn-sm">
+                            <i class="bi bi-eye"></i> View Scorecard
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+            No candidates screened yet. Get started by posting a job opening!
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Active navigation tab highlighters
+    const activeNav = document.getElementById('nav-dashboard');
+    if (activeNav) activeNav.classList.add('active');
+
+    // Chart.js Setup
+    const labels = {{ chart_data.labels | tojson }};
+    const counts = {{ chart_data.counts | tojson }};
+    
+    const ctx = document.getElementById('pipelineChart').getContext('2d');
+    
+    // Gradient backgrounds
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.8)');   // Indigo
+    gradient.addColorStop(1, 'rgba(168, 85, 247, 0.2)');   // Purple
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Screened Candidates',
+                data: counts,
+                backgroundColor: gradient,
+                borderColor: '#6366f1',
+                borderWidth: 1.5,
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    titleColor: '#f8fafc',
+                    bodyColor: '#cbd5e1',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                    padding: 12
+                }
+            },
+            scales: {
+                y: {
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#94a3b8',
+                        font: {
+                            family: 'Inter',
+                            size: 11
+                        },
+                        stepSize: 1
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        color: '#94a3b8',
+                        font: {
+                            family: 'Inter',
+                            size: 11
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

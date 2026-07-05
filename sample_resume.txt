@@ -1,0 +1,18 @@
+John Doe
+john.doe@example.com
++1 555-019-2834
+
+Professional Summary:
+Passionate Software Engineer with 2 years of backend developer coding experience. Specialized in building API structures and microservices.
+
+Skills:
+Python, Flask, Django, SQL, PostgreSQL, REST API, Git, Docker, SQLite
+
+Work Experience:
+Backend Developer - TechSolutions Inc. (2024 - Present)
+- Designed and built scalable web endpoints and databases.
+- Managed version control with Git.
+
+Education:
+Bachelor of Science in Computer Science
+State University (2020 - 2024)

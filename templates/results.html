@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Screening Results - {{ job.title }} - Resume Screening System{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-12 col-md-8">
+        <a href="{{ url_for('manage_jobs') }}" class="text-secondary text-decoration-none small mb-2 d-inline-block">
+            <i class="bi bi-arrow-left"></i> Back to Job Listings
+        </a>
+        <h1 class="h2 text-gradient mb-1">Screening Results</h1>
+        <p class="text-secondary mb-0">Ranked list of candidates evaluated against the <strong>{{ job.title }}</strong> role requirements.</p>
+    </div>
+    <div class="col-12 col-md-4 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('screen_resumes_upload', job_id=job._id) }}" class="btn btn-glass btn-glass-primary">
+            <i class="bi bi-upload"></i> Upload More Resumes
+        </a>
+    </div>
+</div>
+
+<!-- Search and Filter Panel -->
+<div class="glass-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('job_results', job_id=job._id) }}" class="row g-3 align-items-end">
+        
+        <!-- Search bar -->
+        <div class="col-md-5">
+            <label for="search" class="form-label text-secondary small fw-semibold">Search Candidates</label>
+            <div class="input-group">
+                <span class="input-group-text bg-dark border-end-0 border-white border-opacity-10 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control glass-input border-start-0" id="search" name="search" value="{{ search_query }}" placeholder="e.g. Candidate name or email...">
+            </div>
+        </div>
+        
+        <!-- Status Filter -->
+        <div class="col-md-3 col-sm-6">
+            <label for="status" class="form-label text-secondary small fw-semibold">Pipeline Status</label>
+            <select class="form-select glass-select" id="status" name="status">
+                <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending Review</option>
+                <option value="Shortlisted" {% if status_filter == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        
+        <!-- Sorting -->
+        <div class="col-md-3 col-sm-6">
+            <label for="sort" class="form-label text-secondary small fw-semibold">Sort By</label>
+            <select class="form-select glass-select" id="sort" name="sort">
+                <option value="score_desc" {% if sort_by == 'score_desc' %}selected{% endif %}>Match Score (High to Low)</option>
+                <option value="score_asc" {% if sort_by == 'score_asc' %}selected{% endif %}>Match Score (Low to High)</option>
+                <option value="date_desc" {% if sort_by == 'date_desc' %}selected{% endif %}>Screen Date (Newest first)</option>
+                <option value="date_asc" {% if sort_by == 'date_asc' %}selected{% endif %}>Screen Date (Oldest first)</option>
+            </select>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-glass btn-glass-primary w-100" style="padding: 0.75rem 0.5rem;" title="Apply Filters">
+                <i class="bi bi-funnel"></i>
+            </button>
+        </div>
+        
+    </form>
+</div>
+
+<!-- Candidate Rankings -->
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h3 class="h5 mb-0 text-white">Evaluated Candidates</h3>
+        <span class="badge bg-white bg-opacity-10 text-secondary">{{ candidates | length }} candidate(s) found</span>
+    </div>
+    
+    <div class="table-responsive">
+        {% if candidates %}
+        <table class="table glass-table align-middle">
+            <thead>
+                <tr>
+                    <th>Rank / Candidate Info</th>
+                    <th>Match Score</th>
+                    <th>Matched Elements</th>
+                    <th>Status</th>
+                    <th>Date Evaluated</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cand in candidates %}
+                <tr>
+                    <!-- Candidate details -->
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="fw-bold text-secondary me-3" style="width: 20px;">#{{ loop.index }}</span>
+                            <div>
+                                <div class="fw-bold text-white">{{ cand.name }}</div>
+                                <div class="text-secondary small">{{ cand.email }}</div>
+                                {% if cand.phone and cand.phone != 'Not Found' %}
+                                <div class="text-muted small" style="font-size: 0.75rem;"><i class="bi bi-telephone"></i> {{ cand.phone }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    
+                    <!-- Score Circle -->
+                    <td>
+                        {% if cand.score >= 70 %}
+                            {% set score_color = 'score-high' %}
+                        {% elif cand.score >= 40 %}
+                            {% set score_color = 'score-mid' %}
+                        {% else %}
+                            {% set score_color = 'score-low' %}
+                        {% endif %}
+                        <div class="score-circle {{ score_color }}" style="width: 48px; height: 48px; font-size: 0.95rem;">
+                            {{ cand.score | int }}
+                        </div>
+                    </td>
+                    
+                    <!-- Matched Elements checklist counts -->
+                    <td>
+                        <div class="small">
+                            <div class="text-light">
+                                <i class="bi bi-check2-circle text-primary me-1"></i> Skills: 
+                                <span class="fw-bold text-white">{{ cand.skills | length }}</span> Matched
+                            </div>
+                            <div class="text-light">
+                                <i class="bi bi-clock-history text-secondary me-1"></i> Experience: 
+                                <span class="fw-bold text-white">{{ cand.experience | length }}</span> Matched
+                            </div>
+                        </div>
+                    </td>
+                    
+                    <!-- Pipeline Status tag -->
+                    <td>
+                        {% if cand.status == 'Shortlisted' %}
+                            <span class="status-badge status-shortlisted"><i class="bi bi-check-circle"></i> Shortlisted</span>
+                        {% elif cand.status == 'Rejected' %}
+                            <span class="status-badge status-rejected"><i class="bi bi-x-circle"></i> Rejected</span>
+                        {% else %}
+                            <span class="status-badge status-pending"><i class="bi bi-clock"></i> Pending</span>
+                        {% endif %}
+                    </td>
+                    
+                    <!-- Date evaluated -->
+                    <td>
+                        <span class="text-secondary small">{{ cand.created_at.strftime('%b %d, %Y') if cand.created_at else 'N/A' }}</span>
+                    </td>
+                    
+                    <!-- Actions -->
+                    <td class="text-end">
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('candidate_detail', candidate_id=cand._id) }}" class="btn btn-sm btn-glass" title="View Candidate Details">
+                                <i class="bi bi-eye-fill"></i> Scorecard
+                            </a>
+                            
+                            <!-- Delete candidate evaluation form -->
+                            <form action="{{ url_for('delete_candidate', candidate_id=cand._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this candidate evaluation record and physical resume?');" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-glass btn-glass-danger" title="Delete Candidate">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-search fs-1 d-block mb-3 opacity-50"></i>
+            No candidates match the filtering parameters.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Highlight jobs navigation link
+    const activeNav = document.getElementById('nav-jobs');
+    if (activeNav) activeNav.classList.add('active');
+});
+</script>
+{% endblock %}

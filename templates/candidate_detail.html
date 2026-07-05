@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block title %}Scorecard - {{ candidate.name }} - Resume Screening System{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-12">
+        <a href="{{ url_for('job_results', job_id=candidate.job_id) }}" class="text-secondary text-decoration-none small mb-2 d-inline-block">
+            <i class="bi bi-arrow-left"></i> Back to Candidate Rankings
+        </a>
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <h1 class="h2 text-gradient mb-1">{{ candidate.name }}</h1>
+                <p class="text-secondary mb-0">Candidate scorecard for the position of <strong>{{ candidate.job_title }}</strong></p>
+            </div>
+            
+            <!-- Quick Action controls -->
+            <div class="d-flex align-items-center gap-3 bg-dark bg-opacity-20 p-2.5 rounded-3 border border-white border-opacity-5">
+                
+                <!-- Status Updater Form -->
+                <form action="{{ url_for('update_candidate_status', candidate_id=candidate._id) }}" method="POST" class="d-flex align-items-center gap-2">
+                    <label for="status" class="text-muted small fw-semibold text-nowrap d-none d-sm-inline">Pipeline Stage:</label>
+                    <select id="status" name="status" class="form-select glass-select bg-dark form-select-sm py-1.5" style="width: 150px;">
+                        <option value="Pending" {% if candidate.status == 'Pending' %}selected{% endif %}>Pending Review</option>
+                        <option value="Shortlisted" {% if candidate.status == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                        <option value="Rejected" {% if candidate.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-glass btn-glass-primary py-1.5">
+                        <i class="bi bi-arrow-repeat"></i> Update
+                    </button>
+                </form>
+                
+                <div class="vr bg-white bg-opacity-10" style="height: 25px;"></div>
+                
+                <!-- Delete Candidate Form -->
+                <form action="{{ url_for('delete_candidate', candidate_id=candidate._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this candidate evaluation and local resume?');">
+                    <button type="submit" class="btn btn-sm btn-glass btn-glass-danger py-1.5">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Candidate Details Dashboard Grid -->
+<div class="row g-4 mb-4">
+    
+    <!-- Score Gauge Card -->
+    <div class="col-md-4">
+        <div class="glass-card p-4 h-100 text-center d-flex flex-column justify-content-center align-items-center">
+            <h3 class="h5 mb-4 text-white">Overall Matching Score</h3>
+            
+            <div class="score-gauge-container mb-3">
+                <canvas id="scoreGauge"></canvas>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                    <span class="fs-1 fw-extrabold text-white">{{ candidate.score | int }}%</span>
+                </div>
+            </div>
+            
+            <div class="mt-2 text-center">
+                {% if candidate.score >= 70 %}
+                    <span class="status-badge status-shortlisted mb-2"><i class="bi bi-shield-check"></i> High Match Fit</span>
+                    <p class="text-secondary small">Strongly matches required skills, qualifications and experience parameters.</p>
+                {% elif candidate.score >= 40 %}
+                    <span class="status-badge status-pending mb-2"><i class="bi bi-shield-slash"></i> Moderate Match Fit</span>
+                    <p class="text-secondary small">Some keyword alignment. Candidate fits some specifications but has gaps.</p>
+                {% else %}
+                    <span class="status-badge status-rejected mb-2"><i class="bi bi-shield-x"></i> Low Match Fit</span>
+                    <p class="text-secondary small">Few keywords matched. Candidate misses critical role prerequisites.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contact & Metadata Card -->
+    <div class="col-md-8">
+        <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h3 class="h5 mb-4 text-white">Candidate Information</h3>
+                
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">Email Address</div>
+                        <div class="text-white mt-1 fs-6"><i class="bi bi-envelope text-secondary me-2"></i> {{ candidate.email }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">Phone Number</div>
+                        <div class="text-white mt-1 fs-6"><i class="bi bi-telephone text-secondary me-2"></i> {{ candidate.phone }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">Physical File Name</div>
+                        <div class="text-white mt-1 small text-break"><i class="bi bi-file-earmark-text text-secondary me-2"></i> {{ candidate.filename }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">Evaluation Date</div>
+                        <div class="text-white mt-1 fs-6"><i class="bi bi-calendar-event text-secondary me-2"></i> {{ candidate.created_at.strftime('%B %d, %Y - %I:%M %p') if candidate.created_at else 'N/A' }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-top border-white border-opacity-5 pt-3 mt-4">
+                <div class="text-secondary small"><i class="bi bi-shield-exclamation text-secondary me-1"></i> Screening checks operate using a weighted scoring engine (Skills: 60%, Experience: 25%, Education: 15%).</div>
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<!-- Keyword Analysis Panels -->
+<div class="glass-card p-4 mb-4">
+    <h3 class="h5 mb-4 text-white">Keyword Matching Deep-Dive</h3>
+    
+    <div class="row g-4">
+        
+        <!-- Skills Analysis -->
+        <div class="col-lg-4">
+            <div class="p-3 rounded bg-dark bg-opacity-25 border border-white border-opacity-5 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="h6 text-white mb-0 fw-bold"><i class="bi bi-sliders text-primary me-2"></i> Required Skills (60%)</h4>
+                    <span class="badge bg-indigo bg-opacity-10 text-primary">{{ skills_matched | length }} Matched</span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="text-muted small mb-2">Matched Skills:</div>
+                    {% if skills_matched %}
+                        {% for kw in skills_matched %}
+                            <span class="keyword-badge keyword-matched"><i class="bi bi-check-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No skills matched.</span>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    <div class="text-muted small mb-2">Missing Skills:</div>
+                    {% if skills_missing %}
+                        {% for kw in skills_missing %}
+                            <span class="keyword-badge keyword-missing"><i class="bi bi-x-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No skills missing.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Experience Analysis -->
+        <div class="col-lg-4">
+            <div class="p-3 rounded bg-dark bg-opacity-25 border border-white border-opacity-5 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="h6 text-white mb-0 fw-bold"><i class="bi bi-clock-history text-secondary me-2"></i> Experience (25%)</h4>
+                    <span class="badge bg-white bg-opacity-10 text-secondary">{{ experience_matched | length }} Matched</span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="text-muted small mb-2">Matched Keywords:</div>
+                    {% if experience_matched %}
+                        {% for kw in experience_matched %}
+                            <span class="keyword-badge keyword-matched"><i class="bi bi-check-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No experience keywords matched.</span>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    <div class="text-muted small mb-2">Missing Keywords:</div>
+                    {% if experience_missing %}
+                        {% for kw in experience_missing %}
+                            <span class="keyword-badge keyword-missing"><i class="bi bi-x-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No experience keywords missing.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Education Analysis -->
+        <div class="col-lg-4">
+            <div class="p-3 rounded bg-dark bg-opacity-25 border border-white border-opacity-5 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="h6 text-white mb-0 fw-bold"><i class="bi bi-mortarboard-fill text-secondary me-2"></i> Education (15%)</h4>
+                    <span class="badge bg-white bg-opacity-10 text-secondary">{{ education_matched | length }} Matched</span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="text-muted small mb-2">Matched Keywords:</div>
+                    {% if education_matched %}
+                        {% for kw in education_matched %}
+                            <span class="keyword-badge keyword-matched"><i class="bi bi-check-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No education keywords matched.</span>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    <div class="text-muted small mb-2">Missing Keywords:</div>
+                    {% if education_missing %}
+                        {% for kw in education_missing %}
+                            <span class="keyword-badge keyword-missing"><i class="bi bi-x-lg"></i> {{ kw }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small italic d-block">No education keywords missing.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Extracted Resume Text Card -->
+<div class="glass-card p-4 mb-4">
+    <h3 class="h5 mb-4 text-white">Parsed Resume Source Text</h3>
+    <div class="resume-viewer mt-2">
+        {{ candidate.extracted_text }}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Highlight jobs navigation link
+    const activeNav = document.getElementById('nav-jobs');
+    if (activeNav) activeNav.classList.add('active');
+
+    // Circular match grade gauge
+    const score = {{ candidate.score | int }};
+    
+    // Choose theme colors based on grade score
+    let scoreColor = '#34d399'; // Green/Emerald
+    let scoreTrack = 'rgba(52, 211, 153, 0.1)';
+    if (score < 40) {
+        scoreColor = '#f87171'; // Red/Rose
+        scoreTrack = 'rgba(248, 113, 113, 0.1)';
+    } else if (score < 70) {
+        scoreColor = '#fbbf24'; // Amber/Yellow
+        scoreTrack = 'rgba(251, 191, 36, 0.1)';
+    }
+
+    const ctx = document.getElementById('scoreGauge').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [score, 100 - score],
+                backgroundColor: [scoreColor, scoreTrack],
+                borderWidth: 0,
+                weight: 1
+            }]
+        },
+        options: {
+            cutout: '80%',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

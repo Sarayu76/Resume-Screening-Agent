@@ -1,0 +1,24 @@
+# Virtual environment
+venv/
+.venv/
+env/
+ENV/
+
+# Local configuration / secrets (CRITICAL: Do not upload API keys to Github)
+.env
+
+# Python caching
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Uploaded resumes
+uploads/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Local databases / temp storage
+mongodb_data/
+instance/
